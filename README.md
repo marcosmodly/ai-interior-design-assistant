@@ -1,36 +1,63 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# AI Interior Design Assistant
 
-## Getting Started
+Upload a photo of a room, pick a style, and get a full design plan grounded in that actual room — not a generic mood board.
 
-First, run the development server:
+```
+Upload: living-room.jpg
+Style: Scandinavian
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+→ Concept: a 2-4 sentence direction referencing your room's real
+  layout, windows, and existing furniture worth keeping
+
+Color palette:  Warm Sand #D8C3A5 · Charcoal #2E2A26 · Sage #A9B7A0 ...
+
+Furniture:
+  Boucle accent chair — 75 x 80 x 85 cm — oak frame, boucle upholstery
+  Live-edge coffee table — 120 x 60 x 40 cm — solid walnut
+  ...
+
+Materials: light oak flooring, linen curtains, wool area rug
+Lighting: warm 2700K floor lamp by the reading chair, ...
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Every furniture suggestion gets a "Shop similar" link — a Google Shopping search built from a generic search phrase (e.g. "boucle accent chair oak frame"), never a fabricated link to a specific product that may not exist.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Stack
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Next.js (App Router) + TypeScript + Tailwind CSS + the Anthropic API (Claude's vision input, forced tool-use for structured output).
 
-## Learn More
+## Running it locally
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npm install
+npm run dev
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Then open [http://localhost:3000](http://localhost:3000), upload a room photo, pick a style, and generate.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### Environment variables
 
-## Deploy on Vercel
+Copy `.env.example` to `.env.local`:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| Variable | Required | Purpose |
+|---|---|---|
+| `ANTHROPIC_API_KEY` | Yes | Powers the design generation. Get one at [console.anthropic.com](https://console.anthropic.com/). |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## How it's structured
+
+```
+src/
+  app/
+    api/design/route.ts   # POST endpoint: validates the upload, calls the design generator
+    page.tsx                # UI: photo upload, style picker, notes, results
+  lib/
+    design.ts                 # sends the photo to Claude, forces structured tool-use output
+    types.ts                    # shared types + the style option list
+```
+
+## Notes
+
+- Claude reads the uploaded photo directly (vision input) — furniture suggestions are sized and positioned against what's actually in the room, not generic advice for "a living room."
+- Nothing is stored server-side; the image is base64-encoded in the browser, sent once for generation, and the result lives only in that page session.
+- Images are capped at 5MB.
+- Shopping links are always generated search-query URLs built by the app itself, not AI-generated product links — so nothing points at a product that doesn't exist.
